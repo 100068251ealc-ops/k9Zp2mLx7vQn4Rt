@@ -1,6 +1,8 @@
 ESMAYANSON SONOREPORT
 Usuario: esmayanson (la contraseña se cambia desde Menú > Cambiar mi contraseña).
 
+SUBIR A GITHUB: esta versión no tiene carpetas; sube todos los archivos juntos (arrastrar y soltar) y activa GitHub Pages.
+
 CÓMO ABRIRLO
 - index.html (necesita las carpetas css, js, datos, libs e img junto a él), o
 - Esmayanson_SonoReport_unico.html (un solo archivo, funciona sin internet y sin carpetas; ideal para el celular).
