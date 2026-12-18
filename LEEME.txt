@@ -1,0 +1,39 @@
+ESMAYANSON SONOREPORT
+Usuario: esmayanson (la contraseña se cambia desde Menú > Cambiar mi contraseña).
+
+CÓMO ABRIRLO
+- index.html (necesita las carpetas css, js, datos, libs e img junto a él), o
+- Esmayanson_SonoReport_unico.html (un solo archivo, funciona sin internet y sin carpetas; ideal para el celular).
+
+QUÉ HAY DENTRO
+- datos/<estudio>.js : un archivo por estudio (patologías, medidas y textos normales). Se editan sin tocar el HTML.
+- datos/rangos.js    : rangos normales de las medidas (avisos).
+- js/config.js       : lista de estudios y color de cada uno.
+- datos/_plantilla.js: modelo para crear un estudio nuevo.
+
+IMPORTANTE
+- Tus cambios hechos dentro de la app (patologías, plantillas, usuarios, configuración) se guardan en el navegador de cada dispositivo. Usa Menú > Respaldo para exportarlos.
+- Esta versión usa la clave de almacenamiento esmayanson_v4. Si usaste una versión anterior, sus datos siguen en el navegador pero no se muestran; no se perdieron.
+- Los textos, rangos y fórmulas son referencias generales: revísalos antes de usarlos con pacientes.
+
+INSTALARLA EN ANDROID COMO APLICACIÓN (PWA)
+1. Sube TODA la carpeta (no el .zip) a un alojamiento web gratuito con https: Netlify Drop (app.netlify.com/drop), GitHub Pages o Cloudflare Pages.
+2. En el celular, abre el enlace con Chrome, espera unos segundos y toca el menú (tres puntos) > "Instalar aplicación" (o "Agregar a la pantalla principal").
+3. Queda con su icono, abre a pantalla completa y funciona sin internet después de la primera carga.
+- Para publicar cambios: edita los archivos, sube la carpeta de nuevo y aumenta el número de VERSION en sw.js (ej. "esm-v2").
+- Los datos (patologías, usuarios, configuración) se guardan en ese dispositivo; usa Menú > Respaldo para exportarlos.
+- BILATERAL: si marcas la misma patología en ambos lados, la impresión diagnóstica dice BILATERAL (sin medidas). Se detecta solo; ver js/bilateral.js.
+- LESIONES MÚLTIPLES: en cada estudio con nódulos, quistes o masas hay un bloque "Lesiones múltiples" con botón Añadir (tipo, lado/zona, ubicación, medida, características). Los grupos y tipos se editan en el campo "lesiones" de cada archivo de datos/.
+- ANDY IA: icono flotante (movible) con un asistente guiado paso a paso hasta el diagnóstico. Los árboles están en datos/andy/*.js y se listan en js/config.js > andyDatos. Funciona sin internet.
+- COMBOS: en cada estudio, el bloque "Combos" marca varios hallazgos con un toque (de fábrica: campo "combos" de datos/) y permite guardar tus propios combos con "Guardar selección actual como combo". Los hallazgos siguen marcándose por separado.
+- ANDY IA / FIGO: la pregunta y el resultado de FIGO muestran el esquema en español con el tipo elegido resaltado (campo svgs en datos/andy/utero_figo.js).
+- ANDY IA: 14 temas (tiroides, útero, ovarios, mama, esteatosis, vesícula, hidronefrosis, placenta, escroto, partes blandas, venoso, tendones, próstata). Ver datos/andy/.
+- ANDY (especificación maestra): panel con 6 secciones, motor de reglas determinista (js/andy_motor.js), catálogos en datos/andy/catalogo/ (mama y tiroides), formulario completo + chat guiado, biblioteca con estado Borrador/Validada e historial.
+- COMPENDIO: se importaron 111 hallazgos del compendio de notas (categoría "Compendio · …", ids cmp_*). Las medidas usan el campo opcional "Medida de la lesión (cm)". Los apuntes de medidas y clasificaciones del Dr. están en Andy > Clasificaciones > Apuntes de consulta. Rangos normales actualizados en datos/rangos.js.
+- COMPOSICIÓN: si marcas 2 o más hallazgos en el mismo órgano (ej. hepatomegalia + esteatosis), el informe suma sus descripciones patológicas y omite las frases normales o negativas que se contradicen (js/componer.js).
+- UNIDAD: Configuración > Unidad de medidas (mm o cm) cambia las etiquetas, los rangos, los avisos y la unidad que sale en el informe.
+- SESIÓN: se cierra sola tras 1 hora sin usar la app (js/login.js).
+- HOJA DEL INFORME: ahora es un editor con barra (fuente, tamaño, negrita/cursiva/subrayado, alineación, interlineado, deshacer). Fuente, tamaño, alineación e interlineado se guardan y se mantienen hasta que los cambies (js/editor.js). TÉCNICA:, IMPRESIÓN DIAGNÓSTICA: y RECOMENDACIONES: salen en negrita; la línea de cierre "Hacer correlación clínica..." se muestra con el título RECOMENDACIONES:. Al copiar se conserva el formato.
+- BASE DE DATOS LOCAL: todo lo que se guarda (diagnósticos nuevos, combos, formato del editor, configuración, usuarios) se copia automáticamente a IndexedDB (js/persist.js). Si se borra la caché, al abrir se restaura solo. Si el navegador borra "datos del sitio/cookies" también se pierde IndexedDB: usa Menú > Respaldo y sube el .json a tu repositorio de GitHub.
+- COLORES POR ÓRGANO: las casillas de Variables y Medidas llevan color según el órgano, con leyenda (js/organos.js).
+- CORRECCIONES DE DATOS: los archivos de datos pueden traer "revision" y "corregidos": esos hallazgos se actualizan aunque ya existan en el navegador.

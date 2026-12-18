@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50 text-slate-800">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esmayanson SonoReport</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0284c7">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="libs/fa/css/all.min.css">
+    <link rel="stylesheet" href="css/tailwind.css">
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="h-full flex flex-col overflow-hidden bg-slate-100 text-slate-800 antialiased selection:bg-clinical-600 selection:text-white">
+
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
+    <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-sm shrink-0 z-20">
+        <!-- Logo e Identidad -->
+        <div class="flex items-center space-x-3">
+            <img src="img/logo.png" alt="Esmayanson" class="w-11 h-11 rounded-full object-cover ring-2 ring-clinical-200 shadow-sm">
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-base font-bold tracking-tight text-slate-900">Esmayanson SonoReport</h1>
+                    <span class="bg-clinical-50 text-clinical-700 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-clinical-200">RADIOLOGÍA PRO</span>
+                </div>
+                <p class="text-[11px] text-slate-500 font-medium">Generador Dinámico de Lecturas Ultrasonográficas</p>
+            </div>
+        </div>
+
+        <!-- Herramientas Globales -->
+        <div class="flex flex-wrap items-center gap-2">
+            
+
+            <button onclick="openDatabaseManager()" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold border border-amber-200 transition flex items-center gap-1.5 shadow-2xs">
+                <i class="fa-solid fa-database text-amber-600"></i>
+                <span>Banco de Datos</span>
+            </button>
+
+            <div class="h-4 w-px bg-slate-200 mx-0.5 hidden sm:block"></div>
+
+            <button onclick="exportDatabaseJSON()" title="Exportar respaldo del banco de datos en JSON" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium border border-slate-200 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-download text-teal-600"></i>
+                <span class="hidden md:inline">Exportar JSON</span>
+            </button>
+
+            <label title="Importar respaldo JSON" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium border border-slate-200 transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-upload text-clinical-600"></i>
+                <span class="hidden md:inline">Importar JSON</span>
+                <input type="file" id="json-file-input" accept=".json" class="hidden" onchange="importDatabaseJSON(event)">
+            </label>
+
+            
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL DIVIDIDO (IZQUIERDA: CONTROLES, DERECHA: INFORME) -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- COLUMNA IZQUIERDA: SELECTOR DE MÓDULOS Y HALLAZGOS -->
+        <section class="w-full lg:w-7/12 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70 overflow-hidden h-1/2 lg:h-full">
+            
+            <!-- Pestañas de Módulos de Estudio + Botón Normal -->
+            <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex flex-wrap gap-1 max-w-full bg-slate-100 p-1 rounded-xl border border-slate-200/80" id="study-modules-tabs">
+                    <!-- Pestañas generadas dinámicamente -->
+                </div>
+
+                <button onclick="resetCurrentStudyToNormal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-check-double"></i>
+                    <span>Restablecer a Normal</span>
+                </button>
+            </div>
+
+            <!-- Área Desplazable de Patologías y Modificadores -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4" id="findings-panel">
+                <!-- Categorías y controles renderizados dinámicamente -->
+            </div>
+
+            <!-- Barra Inferior de Parámetros y Medidas Dinámicas -->
+            <div class="bg-white border-t border-slate-200 px-4 py-3 shrink-0 shadow-[0_-2px_10px_rgba(0,0,0,0.02)]">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i class="fa-solid fa-ruler text-clinical-600"></i> Variables y Medidas del Estudio Activo (mm)
+                    </h4>
+                    <span class="text-[10px] text-slate-400">Actualización en tiempo real</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2" id="measurements-panel">
+                    <!-- Inputs numéricos dinámicos -->
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: VISTA PREVIA Y EDITOR DE TEXTO PLANO -->
+        <section class="w-full lg:w-5/12 flex flex-col bg-white overflow-hidden h-1/2 lg:h-full">
+            
+            <!-- Barra de Acciones del Informe -->
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Informe Estructurado (Texto Limpio)</h2>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="downloadReportTXT()" class="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-regular fa-file-lines text-slate-500"></i>
+                        <span>TXT</span>
+                    </button>
+                    <button onclick="copyReportToClipboard()" id="btn-copy-main" class="px-4 py-1.5 text-xs font-bold bg-clinical-600 hover:bg-clinical-700 text-white rounded-lg shadow-sm transition flex items-center gap-1.5 active:scale-95">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Copiar Informe</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resumen de Datos del Paciente (Si existen) -->
+            <div id="patient-ribbon" class="hidden bg-clinical-50/70 border-b border-clinical-100 px-4 py-1.5 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex flex-wrap gap-x-4 gap-y-1">
+                    <span><strong class="font-semibold text-slate-800">Paciente:</strong> <span id="ribbon-name">-</span></span>
+                    <span><strong class="font-semibold text-slate-800">ID:</strong> <span id="ribbon-id">-</span></span>
+                    <span><strong class="font-semibold text-slate-800">Edad:</strong> <span id="ribbon-age">-</span></span>
+                </div>
+                <button onclick="clearPatientInfo()" class="text-slate-400 hover:text-red-500 text-[10px] underline">Quitar datos</button>
+            </div>
+
+            <!-- Área de Texto del Informe -->
+            <div class="flex-1 p-4 flex flex-col relative bg-slate-50/30 overflow-hidden">
+                <div id="report-output" spellcheck="true"></div>
+            </div>
+
+            <!-- Pie de Estado -->
+            <div class="px-4 py-2 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between shrink-0">
+                <span id="stats-counter">0 palabras • 0 caracteres</span>
+                <span>Hoja editable · el formato se conserva al copiar</span>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- NOTIFICACIÓN FLOTANTE (TOAST) -->
+    <div id="toast-notification" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs font-medium fade-in">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toast-message">Operación completada</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: GESTOR DE BANCO DE DATOS EDITABLE                            -->
+    <!-- ===================================================================== -->
+    <div id="modal-database" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden fade-in">
+            
+            <!-- Header Modal -->
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="bg-amber-100 text-amber-700 p-2 rounded-xl">
+                        <i class="fa-solid fa-database text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Gestor del Banco de Datos Sonográfico</h3>
+                        <p class="text-xs text-slate-500">Personalice plantillas normales, edite patologías o cree nuevos hallazgos con variables.</p>
+                    </div>
+                </div>
+                <button onclick="closeDatabaseManager()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/60 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Sub-barra de Módulos y Nuevo Hallazgo -->
+            <div class="px-5 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex space-x-1.5" id="db-modal-tabs">
+                    <!-- Tabs generados dinámicamente -->
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="resetFactoryDatabase()" class="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg border border-red-200 transition">
+                        Restaurar Fábrica
+                    </button>
+                    <button onclick="openNewFindingModal()" class="px-3 py-1.5 text-xs font-semibold bg-clinical-600 hover:bg-clinical-700 text-white rounded-lg shadow-2xs transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Nuevo Hallazgo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenido Editable -->
+            <div class="flex-1 overflow-y-auto p-5 space-y-6 bg-slate-50/50" id="db-modal-body">
+                <!-- Secciones editables -->
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="closeDatabaseManager()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl transition">
+                    Cancelar
+                </button>
+                <button onclick="saveDatabaseEdits()" class="px-5 py-2 text-xs font-bold bg-clinical-600 hover:bg-clinical-700 text-white rounded-xl shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios en Navegador
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: CREAR NUEVO HALLAZGO DIAGNÓSTICO PERSONALIZADO               -->
+    <!-- ===================================================================== -->
+    <div id="modal-new-finding" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 w-full max-w-lg rounded-2xl shadow-2xl p-6 space-y-4 fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-plus text-clinical-600"></i> Añadir Nuevo Diagnóstico al Banco
+                </h3>
+                <button onclick="closeNewFindingModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="form-new-finding" onsubmit="createNewFinding(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Módulo de Estudio</label>
+                        <select id="nf-study" onchange="populateTargetOrganSelect()" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                            <option value="abdominal">Sonografía Abdominal</option>
+                            <option value="renal">Sonografía Renal</option>
+                            <option value="pelvica">Sonografía Pélvica</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Órgano que Reemplaza</label>
+                        <select id="nf-target-key" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                            <!-- Opciones dinámicas según estudio -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Categoría Visual (Grupo)</label>
+                        <input type="text" id="nf-category" required placeholder="Ej: Hígado, Útero, Riñón Derecho" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Nombre del Botón</label>
+                        <input type="text" id="nf-label" required placeholder="Ej: Hemangioma Hepático" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Variable de Medida (Opcional)</label>
+                        <input type="text" id="nf-var-name" placeholder="Ej: medida_hemangioma" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Etiqueta y Valor Inicial (mm)</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="nf-var-label" placeholder="Ej: Hemang. (mm)" class="w-2/3 bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                            <input type="text" id="nf-var-default" placeholder="15" class="w-1/3 bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Redacción en el Cuerpo del Informe (Texto Plano)</label>
+                    <textarea id="nf-body-text" required rows="3" placeholder="Ej: HIGADO: En segmento VI se identifica imagen nodular hiperecogénica bien delimitada de {medida_hemangioma} mm..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-mono text-slate-800 focus:border-clinical-500 focus:outline-none"></textarea>
+                    <p class="text-[10px] text-slate-500 mt-0.5">Si definiste una variable arriba, inclúyela entre llaves: <code>{nombre_variable}</code></p>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Texto para Impresión Diagnóstica</label>
+                    <input type="text" id="nf-conclusion-text" required placeholder="Ej: LESIÓN FOCAL HEPÁTICA SUGERENTE DE HEMANGIOMA." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeNewFindingModal()" class="px-4 py-2 font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 font-bold bg-clinical-600 hover:bg-clinical-700 text-white rounded-lg shadow-sm">Añadir al Sistema</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: DATOS OPCIONALES DEL PACIENTE                                -->
+    <!-- ===================================================================== -->
+    <div id="modal-patient" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-4 fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-id-card text-clinical-600"></i> Identificación del Paciente (Opcional)
+                </h3>
+                <button onclick="closePatientModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="applyPatientData(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Nombre Completo del Paciente</label>
+                    <input type="text" id="pt-name" placeholder="Ej: Ana María Gómez" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Cédula / ID / Expediente</label>
+                        <input type="text" id="pt-id" placeholder="Ej: 031-0000000-0" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Edad</label>
+                        <input type="text" id="pt-age" placeholder="Ej: 36 años" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-slate-800 focus:border-clinical-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closePatientModal()" class="px-4 py-2 font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cerrar</button>
+                    <button type="submit" class="px-4 py-2 font-bold bg-clinical-600 hover:bg-clinical-700 text-white rounded-lg">Insertar en Informe</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MOTOR JAVASCRIPT MODULAR Y BANCO DE DATOS                             -->
+    <!-- ===================================================================== -->
+    
+
+<script src="js/persist.js"></script>
+<script src="js/config.js"></script>
+<script src="js/login.js"></script>
+<script src="datos/rangos.js"></script>
+<script src="js/app.js"></script>
+<script src="js/componer.js"></script>
+<script src="js/medidas.js"></script>
+<script src="js/interfaz.js"></script>
+<script src="js/lesiones.js"></script>
+<script src="js/temas.js"></script>
+<script src="js/copiar.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/bilateral.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/herramientas.js"></script>
+<script src="js/gestion.js"></script>
+<script src="js/combos.js"></script>
+<script src="js/organos.js"></script>
+<script src="js/andy_motor.js"></script>
+<script src="js/andy_panel.js"></script>
+<script src="js/andy.js"></script>
+<script>if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
